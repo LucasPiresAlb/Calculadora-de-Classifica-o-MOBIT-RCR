@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Calculadora MOBIT/RCR • 2026</title>
+  <style>
+    :root{
+      --bg1:#0b1020;
+      --bg2:#0f1a3a;
+      --card: rgba(255,255,255,.08);
+      --card2: rgba(255,255,255,.06);
+      --stroke: rgba(255,255,255,.14);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.70);
+      --shadow: 0 18px 50px rgba(0,0,0,.45);
+      --radius: 18px;
+      --radius2: 14px;
+
+      --okBg: rgba(0,255,198,.16);
+      --warnBg: rgba(255,196,0,.16);
+      --badBg: rgba(255,64,129,.16);
+
+      --closedBg: rgba(255,64,129,.16);
+      --closedStroke: rgba(255,64,129,.35);
+
+      --needBg: rgba(255,196,0,.14);
+      --needStroke: rgba(255,196,0,.30);
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color:var(--text);
+      min-height:100vh;
+      background:
+        radial-gradient(1200px 600px at 15% 10%, rgba(79,124,255,.35), transparent 55%),
+        radial-gradient(900px 500px at 85% 15%, rgba(140,86,255,.28), transparent 55%),
+        radial-gradient(900px 600px at 50% 90%, rgba(0,255,198,.10), transparent 55%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      overflow-x:hidden;
+    }
+    .wrap{ max-width: 1100px; margin: 0 auto; padding: 28px 18px 30px; }
+
+    .topbar{
+      display:flex; gap:14px; align-items:center; justify-content:space-between;
+      margin-bottom: 18px;
+      animation: rise .6s ease both;
+      flex-wrap:wrap;
+    }
+    .brand{ display:flex; gap:12px; align-items:center; }
+    .logo{
+      width:44px; height:44px; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(79,124,255,.95), rgba(140,86,255,.85));
+      box-shadow: 0 10px 22px rgba(79,124,255,.25);
+      position:relative; overflow:hidden;
+    }
+    .logo::after{
+      content:""; position:absolute; inset:-30%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+      transform: rotate(25deg);
+      animation: shine 2.6s ease-in-out infinite;
+    }
+    h1{ font-size: 18px; margin:0; font-weight: 950; line-height:1.2; }
+    .subtitle{ margin:2px 0 0; color:var(--muted); font-size: 13px; }
+
+    .actions{ display:flex; gap:10px; flex-wrap:wrap; }
+    .btn{
+      border:1px solid var(--stroke);
+      background: rgba(255,255,255,.07);
+      color:var(--text);
+      padding: 10px 12px;
+      border-radius: 14px;
+      cursor:pointer;
+      transition: transform .12s ease, background .2s ease, border-color .2s ease;
+      font-weight: 850;
+      font-size: 13px;
+      backdrop-filter: blur(10px);
+    }
+    .btn:hover{ background: rgba(255,255,255,.10); transform: translateY(-1px); border-color: rgba(255,255,255,.22); }
+    .btn:active{ transform: translateY(0px) scale(.99); }
+
+    .grid{ display:grid; grid-template-columns: 1.15fr .85fr; gap: 16px; }
+    @media (max-width: 920px){ .grid{ grid-template-columns: 1fr; } }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      backdrop-filter: blur(12px);
+      animation: rise .7s ease both;
+    }
+    .card h2{ margin:0 0 10px 0; font-size: 14px; font-weight: 950; }
+    .hint{ color:var(--muted); font-size: 12.5px; margin: -6px 0 12px 0; line-height:1.35; }
+
+    .needBox{
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid var(--needStroke);
+      background: var(--needBg);
+      font-weight: 850;
+      display:none;
+      animation: rise .25s ease both;
+    }
+    .needBox ul{
+      margin:8px 0 0 18px;
+      padding:0;
+      color: rgba(255,255,255,.84);
+      font-weight: 750;
+      line-height: 1.35;
+    }
+
+    .rows{ display:grid; gap: 10px; }
+    .row{
+      display:grid;
+      grid-template-columns: 1.1fr .65fr .65fr .65fr;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius2);
+      background: var(--card2);
+      border: 1px solid rgba(255,255,255,.10);
+      transition: transform .15s ease, border-color .2s ease, background .2s ease;
+    }
+    .row:hover{ transform: translateY(-1px); border-color: rgba(255,255,255,.18); background: rgba(255,255,255,.08); }
+    @media (max-width: 640px){
+      .row{ grid-template-columns: 1fr 1fr; }
+      .row .right{ grid-column: 1 / -1; }
+    }
+
+    .label{ display:flex; flex-direction:column; gap:2px; }
+    .label b{ font-size: 13px; font-weight: 950; }
+    .label span{ font-size: 12px; color: var(--muted); }
+
+    .field{ display:flex; flex-direction:column; gap: 6px; }
+    .field small{ color: var(--muted); font-size: 11.5px; letter-spacing:.2px; }
+    input{
+      width:100%;
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.22);
+      color: var(--text);
+      outline:none;
+      transition: border-color .2s ease, transform .12s ease, background .2s ease;
+      font-weight: 850;
+    }
+    input:focus{
+      border-color: rgba(79,124,255,.75);
+      background: rgba(0,0,0,.28);
+      transform: translateY(-1px);
+    }
+
+    .kpi{ display:grid; gap: 10px; }
+    .kpiBox{
+      background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.06));
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      animation: rise .8s ease both;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpiTitle{ font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .kpiValue{ font-size: 28px; font-weight: 950; letter-spacing:.2px; }
+
+    .breakdown{ margin-top: 10px; display:grid; gap:8px; }
+    .line{
+      display:flex; justify-content:space-between; gap:10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(0,0,0,.18);
+      border: 1px solid rgba(255,255,255,.10);
+      font-size: 13px;
+      transition: transform .15s ease;
+    }
+    .line:hover{ transform: translateY(-1px); }
+    .line span{ color: var(--muted); }
+    .line b{ font-weight: 950; }
+
+    .hiddenResults{
+      opacity: .35;
+      filter: grayscale(.35);
+      pointer-events: none;
+    }
+
+    /* ====== SEMÁFORO ÚNICO (MÊS) ====== */
+    .trafficCard{
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.18);
+      padding: 12px;
+      transition: background .2s ease, border-color .2s ease;
+    }
+    .trafficBg.ok{ background: var(--okBg); border-color: rgba(0,255,198,.30); }
+    .trafficBg.warn{ background: var(--warnBg); border-color: rgba(255,196,0,.30); }
+    .trafficBg.bad{ background: var(--badBg); border-color: rgba(255,64,129,.30); }
+
+    .trafficTop{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      margin-bottom: 10px;
+    }
+    .trafficTop b{ font-size: 13px; }
+    .trafficTop span{ color: var(--muted); font-size: 12px; }
+
+    .lights{ display:flex; gap:10px; align-items:center; }
+    .light{
+      width: 16px; height: 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.10);
+      box-shadow: inset 0 0 0 2px rgba(0,0,0,.25);
+      transform: scale(.96);
+      transition: transform .18s ease, filter .18s ease, opacity .18s ease;
+      opacity: .55;
+    }
+    .light.on{
+      opacity: 1;
+      transform: scale(1.06);
+      filter: drop-shadow(0 0 10px rgba(255,255,255,.25));
+    }
+    .light.green.on{ background: rgba(0,255,198,.85); border-color: rgba(0,255,198,.70); }
+    .light.yellow.on{ background: rgba(255,196,0,.90); border-color: rgba(255,196,0,.75); }
+    .light.red.on{ background: rgba(255,64,129,.90); border-color: rgba(255,64,129,.75); }
+
+    .trafficMsg{
+      margin-top: 10px;
+      color: rgba(255,255,255,.80);
+      font-size: 13px;
+      line-height: 1.35;
+      font-weight: 750;
+    }
+
+    .closedBanner{
+      display:none;
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid var(--closedStroke);
+      background: var(--closedBg);
+      font-weight: 950;
+      letter-spacing:.2px;
+      line-height: 1.25;
+      animation: rise .25s ease both;
+    }
+    .closedBanner small{
+      display:block;
+      margin-top: 6px;
+      font-weight: 750;
+      color: rgba(255,255,255,.78);
+    }
+
+    .footer{
+      margin-top: 16px;
+      display:flex; align-items:center; justify-content:space-between;
+      gap:12px; flex-wrap:wrap;
+      color: var(--muted);
+      font-size: 12px;
+      animation: rise .9s ease both;
+    }
+    .seal{
+      display:inline-flex; align-items:center; gap:10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.06);
+      backdrop-filter: blur(10px);
+    }
+    .dot{
+      width:10px; height:10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(0,255,198,.95), rgba(79,124,255,.85));
+      box-shadow: 0 0 0 6px rgba(0,255,198,.08);
+    }
+
+    .toast{
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: rgba(0,0,0,.55);
+      border: 1px solid rgba(255,255,255,.18);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events:none;
+      transition: opacity .25s ease, transform .25s ease;
+      font-size: 13px;
+      font-weight: 850;
+    }
+    .toast.show{ opacity:1; transform: translateY(0); }
+
+    @keyframes rise{ from{ opacity:0; transform: translateY(10px); } to{ opacity:1; transform: translateY(0); } }
+    @keyframes shine{
+      0%{ transform: translateX(-30%) rotate(25deg); opacity:0; }
+      20%{ opacity:1; }
+      50%{ transform: translateX(35%) rotate(25deg); opacity:1; }
+      70%{ opacity:.6; }
+      100%{ transform: translateX(80%) rotate(25deg); opacity:0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Calculadora de Classificação • MOBIT/RCR</h1>
+          <div class="subtitle">Criado por Lucas Pires Albuquerque • 2026</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btnSalvar">Salvar valores</button>
+        <button class="btn" id="btnPadrao">Resetar padrão</button>
+        <button class="btn" id="btnLimpar">Limpar quantidades</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Entradas</h2>
+        <p class="hint">Preencha tudo para liberar os resultados. (0 conta como preenchido.)</p>
+
+        <div class="row" style="grid-template-columns: 1fr .75fr .75fr .75fr;">
+          <div class="label">
+            <b>Meta por dias úteis</b>
+            <span>Campos obrigatórios</span>
+          </div>
+
+          <div class="field">
+            <small>Meta diária (itens)</small>
+            <input id="metaDiaria" type="number" min="0" placeholder="4000" />
+          </div>
+
+          <div class="field">
+            <small>Dias úteis do mês</small>
+            <input id="diasUteisMes" type="number" min="0" placeholder="Ex: 22" />
+          </div>
+
+          <div class="field right">
+            <small>Dias úteis já trabalhados</small>
+            <input id="diasTrabalhados" type="number" min="0" placeholder="Ex: 10" />
+          </div>
+        </div>
+
+        <div class="needBox" id="needBox">
+          ⚠️ Falta preencher:
+          <ul id="needList"></ul>
+        </div>
+
+        <div class="rows" id="rows"></div>
+      </section>
+
+      <aside class="kpi" id="resultsPanel">
+        <div class="kpiBox">
+          <div class="kpiTitle">TOTAL (R$)</div>
+          <div class="kpiValue" id="total">R$ 0,00</div>
+
+          <div class="breakdown">
+            <div class="line"><span>Digitação de placa</span><b id="sub_digitadas">R$ 0,00</b></div>
+            <div class="line"><span>Já com placa</span><b id="sub_confirmadas">R$ 0,00</b></div>
+            <div class="line"><span>Demais motivos</span><b id="sub_dms">R$ 0,00</b></div>
+            <div class="line"><span>Motivos 105 e 501</span><b id="sub_105501">R$ 0,00</b></div>
+          </div>
+        </div>
+
+        <div class="kpiBox">
+          <div class="kpiTitle">Produção (itens)</div>
+          <div class="kpiValue" id="itensTotal">0</div>
+
+          <div class="breakdown">
+            <div class="line"><span>Meta do mês</span><b id="metaMes">0</b></div>
+            <div class="line"><span>Faltam (mês)</span><b id="faltamMes">0</b></div>
+          </div>
+
+          <div class="closedBanner" id="closedBanner">
+            🛑 MÊS FECHADO — sem chance de bater a meta
+            <small id="closedBannerDetail">—</small>
+          </div>
+        </div>
+
+        <div class="kpiBox">
+          <div class="kpiTitle">Semáforo do mês</div>
+
+          <div class="trafficCard" id="cardMes">
+            <div class="trafficTop">
+              <b>Status do mês</b>
+              <span id="pctMes">—</span>
+            </div>
+
+            <div class="lights" aria-label="Semáforo do mês">
+              <div class="light red" id="mes_red"></div>
+              <div class="light yellow" id="mes_yellow"></div>
+              <div class="light green" id="mes_green"></div>
+            </div>
+
+            <div class="trafficMsg" id="msgMes">—</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="footer">
+      <div class="seal">
+        <span class="dot" aria-hidden="true"></span>
+        <span><b>MOBIT/RCR</b> • selo interno</span>
+      </div>
+      <div>Criado por <b>Lucas Pires Albuquerque</b> • <b>2026</b></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Salvo!</div>
+
+  <script>
+    // =============================
+    // CONFIG / STORAGE
+    // =============================
+    const DEFAULTS = { digitadasUnit: 0.020, confirmadasUnit: 0.003, dmsUnit: 0.010, motivosUnit: 0.005 };
+    const DEFAULT_META_DIA = 4000;
+
+    const STORAGE_UNITS = "mobit_rcr_units_single_v1";
+    const STORAGE_META  = "mobit_rcr_meta_single_v1";
+
+    const categorias = [
+      { key: "digitadas",   nome: "Registro com digitação de placa",      unitKey:"digitadasUnit", reqLabel:"Quantidade: Digitação de placa" },
+      { key: "confirmadas", nome: "Registro já com placa (confirmar)",    unitKey:"confirmadasUnit", reqLabel:"Quantidade: Já com placa" },
+      { key: "dms",         nome: "Demais motivos de anulação",           unitKey:"dmsUnit", reqLabel:"Quantidade: Demais motivos" },
+      { key: "motivos",     nome: "Motivos 105 e 501",                    unitKey:"motivosUnit", reqLabel:"Quantidade: Motivos 105/501" }
+    ];
+
+    // qty null => não preenchido (para gate)
+    let qty = { digitadas:null, confirmadas:null, dms:null, motivos:null };
+    let units = loadUnits();
+
+    // =============================
+    // ELEMENTOS
+    // =============================
+    const rowsEl = document.getElementById("rows");
+    const toast = document.getElementById("toast");
+
+    const metaDiariaEl = document.getElementById("metaDiaria");
+    const diasUteisMesEl = document.getElementById("diasUteisMes");
+    const diasTrabalhadosEl = document.getElementById("diasTrabalhados");
+
+    const needBox = document.getElementById("needBox");
+    const needList = document.getElementById("needList");
+    const resultsPanel = document.getElementById("resultsPanel");
+
+    const closedBanner = document.getElementById("closedBanner");
+    const closedBannerDetail = document.getElementById("closedBannerDetail");
+
+    const msgMes = document.getElementById("msgMes");
+
+    // =============================
+    // UTIL
+    // =============================
+    function clampInt(n){ return Math.max(0, Math.floor(Number(n || 0))); }
+
+    function parseNumberBR(text){
+      if(text === "" || text == null) return 0;
+      const t = String(text).trim().replace(/\./g,"").replace(",",".");
+      const n = Number(t);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function formatBRL(value){
+      return value.toLocaleString("pt-BR", { style:"currency", currency:"BRL" });
+    }
+
+    function showToast(msg){
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(()=> toast.classList.remove("show"), 1400);
+    }
+
+    // =============================
+    // STORAGE
+    // =============================
+    function loadUnits(){
+      try{
+        const raw = localStorage.getItem(STORAGE_UNITS);
+        if(!raw) return { ...DEFAULTS };
+        const obj = JSON.parse(raw);
+        return {
+          digitadasUnit: Number(obj.digitadasUnit ?? DEFAULTS.digitadasUnit),
+          confirmadasUnit: Number(obj.confirmadasUnit ?? DEFAULTS.confirmadasUnit),
+          dmsUnit: Number(obj.dmsUnit ?? DEFAULTS.dmsUnit),
+          motivosUnit: Number(obj.motivosUnit ?? DEFAULTS.motivosUnit),
+        };
+      }catch{
+        return { ...DEFAULTS };
+      }
+    }
+
+    function saveUnits(){
+      localStorage.setItem(STORAGE_UNITS, JSON.stringify(units));
+      saveMeta();
+      showToast("Configurações salvas ✅");
+    }
+
+    function resetUnits(){
+      units = { ...DEFAULTS };
+      localStorage.removeItem(STORAGE_UNITS);
+      categorias.forEach(c=>{
+        const inp = document.getElementById(`unit_${c.key}`);
+        if(inp) inp.value = units[c.unitKey].toFixed(3).replace(".", ",");
+      });
+      recalc();
+      showToast("Resetado ♻️");
+    }
+
+    function saveMeta(){
+      const payload = {
+        metaDiaria: metaDiariaEl.value,
+        diasUteisMes: diasUteisMesEl.value,
+        diasTrabalhados: diasTrabalhadosEl.value
+      };
+      localStorage.setItem(STORAGE_META, JSON.stringify(payload));
+    }
+
+    function loadMeta(){
+      try{
+        const raw = localStorage.getItem(STORAGE_META);
+        const obj = raw ? JSON.parse(raw) : {};
+        metaDiariaEl.value = obj.metaDiaria ?? DEFAULT_META_DIA;
+        diasUteisMesEl.value = obj.diasUteisMes ?? "";
+        diasTrabalhadosEl.value = obj.diasTrabalhados ?? "";
+      }catch{
+        metaDiariaEl.value = DEFAULT_META_DIA;
+      }
+    }
+
+    function clearQty(){
+      qty = { digitadas:null, confirmadas:null, dms:null, motivos:null };
+      categorias.forEach(c=>{
+        const inp = document.getElementById(`qty_${c.key}`);
+        if(inp) inp.value = "";
+      });
+      recalc();
+      showToast("Quantidades limpas 🧹");
+    }
+
+    // =============================
+    // UI BUILD
+    // =============================
+    function buildRows(){
+      rowsEl.innerHTML = "";
+      categorias.forEach((c, idx)=>{
+        const div = document.createElement("div");
+        div.className = "row";
+        div.style.animationDelay = (idx*0.05) + "s";
+        div.innerHTML = `
+          <div class="label">
+            <b>${c.nome}</b>
+            <span>Quantidade obrigatória (0 vale)</span>
+          </div>
+
+          <div class="field">
+            <small>Quantidade</small>
+            <input id="qty_${c.key}" type="number" min="0" placeholder="0" />
+          </div>
+
+          <div class="field">
+            <small>Valor unitário (R$)</small>
+            <input id="unit_${c.key}" type="text" inputmode="decimal" placeholder="0,000" />
+          </div>
+
+          <div class="field right">
+            <small>Subtotal</small>
+            <input id="sub_${c.key}" type="text" disabled />
+          </div>
+        `;
+        rowsEl.appendChild(div);
+
+        const unitInp = document.getElementById(`unit_${c.key}`);
+        unitInp.value = units[c.unitKey].toFixed(3).replace(".", ",");
+
+        // qty vazio => null (gate)
+        document.getElementById(`qty_${c.key}`).addEventListener("input", (e)=>{
+          qty[c.key] = (e.target.value === "" ? null : Number(e.target.value));
+          recalc();
+        });
+
+        unitInp.addEventListener("input", (e)=>{
+          units[c.unitKey] = parseNumberBR(e.target.value);
+          recalc();
+        });
+      });
+    }
+
+    // =============================
+    // SEMÁFORO (MÊS)
+    // =============================
+    function setLight(prefix, state){
+      const r = document.getElementById(prefix + "_red");
+      const y = document.getElementById(prefix + "_yellow");
+      const g = document.getElementById(prefix + "_green");
+      [r,y,g].forEach(el => el.classList.remove("on"));
+      if(state === "red") r.classList.add("on");
+      if(state === "yellow") y.classList.add("on");
+      if(state === "green") g.classList.add("on");
+    }
+
+    function setCardState(cardId, type){
+      const card = document.getElementById(cardId);
+      card.classList.remove("trafficBg","ok","warn","bad");
+      card.classList.add("trafficBg");
+      if(type) card.classList.add(type);
+    }
+
+    function pctText(ratio){
+      if(!Number.isFinite(ratio)) return "—";
+      return Math.round(ratio * 100) + "%";
+    }
+
+    // Regra normal (mês em andamento): verde >=100%, amarelo >=80%, vermelho <80%
+    function ratioToState(ratio){
+      if(ratio >= 1) return "green";
+      if(ratio >= 0.80) return "yellow";
+      return "red";
+    }
+
+    // =============================
+    // TRAVA dias trabalhados
+    // =============================
+    function enforceWorkedDaysLimit(){
+      const diasUteis = clampInt(diasUteisMesEl.value);
+      if(diasUteis > 0){
+        diasTrabalhadosEl.max = String(diasUteis);
+        if(diasTrabalhadosEl.value !== "" && clampInt(diasTrabalhadosEl.value) > diasUteis){
+          diasTrabalhadosEl.value = diasUteis;
+        }
+      }else{
+        diasTrabalhadosEl.removeAttribute("max");
+      }
+    }
+
+    // =============================
+    // GATE: só libera resultados com tudo preenchido
+    // =============================
+    function getMissingFields(){
+      const missing = [];
+      if(metaDiariaEl.value === "") missing.push("Meta diária");
+      if(diasUteisMesEl.value === "") missing.push("Dias úteis do mês");
+      if(diasTrabalhadosEl.value === "") missing.push("Dias úteis já trabalhados");
+      for(const c of categorias){
+        if(qty[c.key] === null) missing.push(c.reqLabel);
+      }
+      return missing;
+    }
+
+    function applyGate(){
+      const missing = getMissingFields();
+      if(missing.length){
+        needBox.style.display = "block";
+        needList.innerHTML = missing.map(x => `<li>${x}</li>`).join("");
+        resultsPanel.classList.add("hiddenResults");
+        closedBanner.style.display = "none";
+
+        // reseta semáforo visualmente
+        document.getElementById("pctMes").textContent = "—";
+        setLight("mes", "none");
+        setCardState("cardMes", "warn");
+        msgMes.textContent = "Preencha tudo para liberar os resultados.";
+        return false;
+      }
+
+      needBox.style.display = "none";
+      needList.innerHTML = "";
+      resultsPanel.classList.remove("hiddenResults");
+      return true;
+    }
+
+    // =============================
+    // CÁLCULO
+    // =============================
+    function recalc(){
+      enforceWorkedDaysLimit();
+      if(!applyGate()) return;
+
+      const qd  = clampInt(qty.digitadas);
+      const qc  = clampInt(qty.confirmadas);
+      const qdm = clampInt(qty.dms);
+      const qm  = clampInt(qty.motivos);
+
+      const subDigitadas   = qd  * units.digitadasUnit;
+      const subConfirmadas = qc  * units.confirmadasUnit;
+      const subDms         = qdm * units.dmsUnit;
+      const subMotivos     = qm  * units.motivosUnit;
+      const totalMoney = subDigitadas + subConfirmadas + subDms + subMotivos;
+
+      document.getElementById("total").textContent = formatBRL(totalMoney);
+      document.getElementById("sub_digitadas").textContent   = formatBRL(subDigitadas);
+      document.getElementById("sub_confirmadas").textContent = formatBRL(subConfirmadas);
+      document.getElementById("sub_dms").textContent         = formatBRL(subDms);
+      document.getElementById("sub_105501").textContent      = formatBRL(subMotivos);
+
+      const setSub = (key, val)=> {
+        const el = document.getElementById(`sub_${key}`);
+        if(el) el.value = formatBRL(val);
+      };
+      setSub("digitadas", subDigitadas);
+      setSub("confirmadas", subConfirmadas);
+      setSub("dms", subDms);
+      setSub("motivos", subMotivos);
+
+      const totalItens = qd + qc + qdm + qm;
+      document.getElementById("itensTotal").textContent = totalItens.toLocaleString("pt-BR");
+
+      const metaDia = clampInt(metaDiariaEl.value);
+      const diasUteis = clampInt(diasUteisMesEl.value);
+      const diasTrab = clampInt(diasTrabalhadosEl.value);
+      const diasTrabClamp = Math.min(diasTrab, diasUteis);
+
+      const metaMes = metaDia * diasUteis;
+      const faltamMes = Math.max(0, metaMes - totalItens);
+
+      document.getElementById("metaMes").textContent = metaMes.toLocaleString("pt-BR");
+      document.getElementById("faltamMes").textContent = faltamMes.toLocaleString("pt-BR");
+
+      // ===== Semáforo do mês =====
+      closedBanner.style.display = "none";
+
+      const ratioMes = metaMes > 0 ? (totalItens / metaMes) : 0;
+      document.getElementById("pctMes").textContent = pctText(ratioMes);
+
+      const mesFechado = (diasTrabClamp >= diasUteis); // “fechado” quando já trabalhou todos os dias úteis informados
+
+      if(mesFechado){
+        // ✅ MÊS FECHADO => SEM AMARELO (só verde/vermelho)
+        if(totalItens >= metaMes){
+          setLight("mes", "green");
+          setCardState("cardMes", "ok");
+          msgMes.textContent = "🟢 Meta do mês batida (mês fechado).";
+        }else{
+          setLight("mes", "red");
+          setCardState("cardMes", "bad");
+          msgMes.textContent = "🔴 Meta do mês não foi atingida (mês fechado).";
+
+          closedBanner.style.display = "block";
+          closedBannerDetail.textContent =
+            `Faltaram ${faltamMes.toLocaleString("pt-BR")} itens (meta: ${metaMes.toLocaleString("pt-BR")}).`;
+        }
+      }else{
+        // 📅 MÊS EM ANDAMENTO => pode amarelar
+        const state = ratioToState(ratioMes);
+        setLight("mes", state);
+        setCardState("cardMes", state === "green" ? "ok" : (state === "yellow" ? "warn" : "bad"));
+
+        const diasRest = Math.max(0, diasUteis - diasTrabClamp);
+        const porDia = diasRest > 0 ? Math.ceil(faltamMes / diasRest) : faltamMes;
+
+        if(state === "green"){
+          msgMes.textContent = "🟢 Meta do mês batida (até agora).";
+        }else if(state === "yellow"){
+          msgMes.textContent = `🟡 Quase lá: faltam ${faltamMes.toLocaleString("pt-BR")} (≈ ${porDia.toLocaleString("pt-BR")}/dia).`;
+        }else{
+          msgMes.textContent = `🔴 Abaixo: faltam ${faltamMes.toLocaleString("pt-BR")} (≈ ${porDia.toLocaleString("pt-BR")}/dia).`;
+        }
+      }
+    }
+
+    // =============================
+    // EVENTS
+    // =============================
+    function bindBasics(){
+      metaDiariaEl.addEventListener("input", ()=>{ saveMeta(); recalc(); });
+
+      diasUteisMesEl.addEventListener("input", ()=>{
+        enforceWorkedDaysLimit();
+        saveMeta();
+        recalc();
+      });
+
+      diasTrabalhadosEl.addEventListener("input", ()=>{
+        enforceWorkedDaysLimit();
+        saveMeta();
+        recalc();
+      });
+
+      document.getElementById("btnSalvar").addEventListener("click", saveUnits);
+      document.getElementById("btnPadrao").addEventListener("click", resetUnits);
+      document.getElementById("btnLimpar").addEventListener("click", clearQty);
+    }
+
+    // =============================
+    // INIT
+    // =============================
+    loadMeta();
+    buildRows();
+    bindBasics();
+    enforceWorkedDaysLimit();
+    recalc();
+  </script>
+</body>
+</html>
